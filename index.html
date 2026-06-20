@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-guided Scenario Engine</title>
+    <link rel="stylesheet" href="./styles.css?v=20260611-16">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="chat-shell">
+        <header class="hero">
+          <span class="eyebrow">AI-guided Scenario Engine</span>
+          <h1>자산 승계 상황을 입력하세요</h1>
+        </header>
+
+        <form id="scenario-form" class="prompt-box">
+          <textarea
+            id="natural-input"
+            name="naturalInput"
+            rows="4"
+            placeholder="예: 저는 김민수입니다. 서울 강남구 대치동 아파트 예상가액은 30억원이고 보유 현금은 1억원입니다. 사망 이후 배우자와 아들, 딸에게 배우자 50%, 자녀 각 25%로 상속하고 싶습니다."
+          >저는 김민수입니다. 서울 강남구 대치동 아파트 예상가액은 30억원이고 보유 현금은 1억원입니다. 제가 사망한 이후 배우자와 아들, 딸에게 배우자 50%, 자녀 각 25%로 상속하고 싶고 상속세 납부 재원이 부족할 것 같습니다.</textarea>
+          <div class="prompt-actions">
+            <button id="run-button" class="send-button" type="submit" aria-label="전송">↑</button>
+          </div>
+          <div class="demo-prompts" aria-label="시연 입력 예시">
+            <button type="button" data-demo="inheritance">상속</button>
+            <button type="button" data-demo="gift">증여</button>
+            <button type="button" data-demo="settlement">정산</button>
+            <button type="button" data-demo="liquidity">유동화</button>
+          </div>
+        </form>
+
+        <section class="answer-layout" id="answer-layout" hidden>
+          <section class="secondary-panel" id="identity-panel"></section>
+
+          <section class="answer-main">
+            <div class="primary-panel" id="scenario-result"></div>
+            <section class="consulting-panel" id="consulting-panel"></section>
+          </section>
+
+          <section class="technical-flow">
+            <section class="secondary-panel" id="token-panel"></section>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js?v=20260611-16"></script>
+  </body>
+</html>

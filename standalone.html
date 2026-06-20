@@ -1,0 +1,2625 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-guided Scenario Engine</title>
+    <style>
+:root {
+  color-scheme: light;
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-2: #eef3f1;
+  --text: #17201d;
+  --muted: #66736e;
+  --line: #d9e1de;
+  --accent: #16735f;
+  --accent-2: #c95f3e;
+  --accent-3: #315f9c;
+  --warn: #a66a12;
+  --shadow: 0 18px 50px rgba(23, 32, 29, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    linear-gradient(180deg, #eef3f1 0, rgba(244, 246, 245, 0) 320px),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+.app-shell {
+  min-height: 100vh;
+  padding: 34px 18px;
+}
+
+.chat-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  min-height: calc(100vh - 68px);
+}
+
+.hero {
+  max-width: 780px;
+  margin: 42px auto 18px;
+  text-align: center;
+  transition: margin 180ms ease;
+}
+
+.chat-shell:has(#answer-layout[hidden]) .hero {
+  margin-top: min(24vh, 220px);
+}
+
+.hero h1 {
+  font-size: clamp(1.9rem, 3.7vw, 3.2rem);
+  line-height: 1.12;
+}
+
+.prompt-box {
+  position: static !important;
+  top: auto !important;
+  z-index: 10;
+  max-width: 760px;
+  margin: 0 auto;
+  border: 1px solid rgba(23, 32, 29, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 18px 56px rgba(23, 32, 29, 0.12);
+  padding: 14px 58px 52px 16px;
+  backdrop-filter: blur(16px);
+}
+
+.prompt-box textarea {
+  min-height: 96px;
+  max-height: 260px;
+  resize: vertical;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.prompt-box textarea:focus {
+  box-shadow: none;
+}
+
+.prompt-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+.demo-prompts {
+  position: absolute;
+  left: 14px;
+  right: 58px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.demo-prompts::-webkit-scrollbar {
+  display: none;
+}
+
+.demo-prompts button {
+  min-height: 30px;
+  border-color: var(--line);
+  border-radius: 999px;
+  background: #f7faf9;
+  color: #40504b;
+  padding: 0 11px;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
+.demo-prompts button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.send-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 999px;
+  padding: 0;
+  background: var(--text);
+  color: #fff;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.send-button:disabled {
+  opacity: 0.55;
+}
+
+.answer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  max-width: 860px;
+  margin: 30px auto 0;
+}
+
+.answer-layout[hidden] {
+  display: none;
+}
+
+.answer-main,
+.technical-flow {
+  display: grid;
+  gap: 14px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(420px, 1fr) minmax(360px, 480px);
+  gap: 14px;
+  max-width: 1720px;
+  margin: 0 auto;
+}
+
+.input-pane,
+.result-pane,
+.technical-flow {
+  display: grid;
+  gap: 14px;
+}
+
+.input-pane,
+.primary-panel,
+.secondary-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.input-pane {
+  padding: 18px;
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+}
+
+.primary-panel,
+.secondary-panel {
+  padding: 18px;
+}
+
+.primary-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.consulting-panel {
+  border: 1px solid rgba(22, 115, 95, 0.22);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 22px 60px rgba(22, 115, 95, 0.12);
+  padding: 20px;
+}
+
+.consulting-head {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.consulting-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.consulting-title-row .eyebrow {
+  margin-bottom: 0;
+}
+
+.scenario-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  border-radius: 999px;
+  background: #e6f3ef;
+  color: var(--accent);
+  padding: 0 12px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.consulting-head h2 {
+  font-size: 1.45rem;
+}
+
+.consulting-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.consulting-metric {
+  display: grid;
+  gap: 6px;
+  min-height: 128px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7faf9;
+  padding: 14px;
+}
+
+.consulting-metric span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
+.consulting-metric strong {
+  color: var(--accent);
+  font-size: 1.55rem;
+  line-height: 1.1;
+}
+
+.consulting-metric em {
+  color: #52615c;
+  font-size: 0.76rem;
+  font-style: normal;
+  line-height: 1.35;
+}
+
+.strategy-line {
+  margin-top: 14px;
+  border-radius: 8px;
+  background: #eef7f4;
+  color: #20342e;
+  padding: 13px 14px;
+  line-height: 1.55;
+}
+
+.technical-flow {
+  opacity: 0.86;
+}
+
+.technical-flow .secondary-panel {
+  box-shadow: none;
+}
+
+.title-block,
+.section-head,
+.panel-head,
+.result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.title-block {
+  display: block;
+  margin-bottom: 18px;
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--accent);
+  font-size: 0.73rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.55rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+h3 {
+  margin-top: 18px;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+}
+
+p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.field-grid {
+  display: grid;
+  gap: 11px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  color: #31403b;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fbfcfc;
+  color: var(--text);
+  padding: 10px 11px;
+  outline: none;
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(22, 115, 95, 0.13);
+}
+
+.questions {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.question {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.question legend {
+  margin-bottom: 7px;
+  color: #31403b;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.segmented label {
+  display: block;
+  min-width: 0;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fbfcfc;
+  color: #40504b;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.segmented input:checked + span {
+  border-color: var(--accent);
+  background: #e6f3ef;
+  color: #0d5e4c;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0 12px;
+  cursor: pointer;
+  font-weight: 850;
+}
+
+button[type="submit"] {
+  background: var(--accent);
+  color: white;
+}
+
+button[type="button"] {
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: #31403b;
+}
+
+.prompt-box .send-button {
+  border-color: transparent;
+  background: var(--text);
+  color: #fff;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+.empty {
+  display: grid;
+  min-height: 160px;
+  align-content: center;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty strong {
+  color: var(--text);
+}
+
+.chat-result {
+  display: grid;
+  gap: 18px;
+}
+
+.message {
+  max-width: 820px;
+  border-radius: 18px;
+  line-height: 1.75;
+}
+
+.user-message {
+  justify-self: end;
+  max-width: min(680px, 86%);
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+  color: #263631;
+  white-space: pre-wrap;
+  box-shadow: 0 10px 30px rgba(23, 32, 29, 0.06);
+}
+
+.assistant-message {
+  justify-self: start;
+  width: 100%;
+  padding: 2px 4px;
+}
+
+.thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.thinking::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 8px 0 0 currentColor, 16px 0 0 currentColor;
+  animation: pulse-dots 1.1s infinite ease-in-out;
+}
+
+.streaming-text {
+  color: #1f2c28;
+  font-size: 1rem;
+  line-height: 1.78;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.streaming-text.is-streaming::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  background: #1f2c28;
+  animation: blink-caret 0.9s steps(1) infinite;
+}
+
+@keyframes blink-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-dots {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.confidence {
+  display: grid;
+  place-items: center;
+  flex: 0 0 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #e6f3ef;
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.notice {
+  margin-top: 14px;
+  border-left: 4px solid var(--accent-2);
+  background: #fff3ed;
+  color: #76412d;
+  padding: 11px 12px;
+  border-radius: 6px;
+  line-height: 1.45;
+}
+
+.extracted {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.extracted span {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f7faf9;
+  padding: 9px 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.extracted b {
+  color: #263631;
+}
+
+.reason-list,
+.step-list {
+  margin: 0;
+  padding-left: 20px;
+  color: #34443f;
+  line-height: 1.6;
+}
+
+.ranking {
+  display: grid;
+  gap: 10px;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(120px, 240px) 34px;
+  align-items: center;
+  gap: 10px;
+}
+
+.rank-row span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.meter {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf1ef;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-3));
+}
+
+code {
+  max-width: 210px;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  background: #eef3f1;
+  padding: 6px 8px;
+  color: #40504b;
+  font-size: 0.72rem;
+}
+
+.identity-summary {
+  position: relative;
+  border-radius: 8px;
+  background: #f7faf9;
+  padding: 14px;
+}
+
+.identity-summary h2 {
+  padding-right: 70px;
+}
+
+.identity-summary p {
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+
+.identity-status {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+
+.check-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.check-item {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  padding: 8px 10px;
+}
+
+.check-item span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #e6f3ef;
+  color: var(--accent);
+  font-weight: 900;
+}
+
+.check-item b {
+  font-size: 0.9rem;
+}
+
+.check-item em {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.quiet-log {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.developer-details {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.developer-details summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.developer-details dl {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.developer-details div {
+  display: grid;
+  gap: 2px;
+}
+
+.developer-details dt {
+  color: #40504b;
+  font-weight: 900;
+}
+
+.developer-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.credential-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.credential {
+  position: relative;
+  min-height: 118px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+  background: #fbfcfc;
+}
+
+.credential b,
+.credential span,
+.credential small {
+  display: block;
+}
+
+.credential span {
+  margin-top: 7px;
+  color: #43544e;
+  font-size: 0.82rem;
+}
+
+.credential small {
+  margin-top: 5px;
+  color: var(--muted);
+}
+
+.credential em,
+.status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.credential em {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+
+.pending {
+  background: #fff6df;
+  color: var(--warn);
+}
+
+.verified,
+.issued {
+  background: #e6f3ef;
+  color: var(--accent);
+}
+
+.checking,
+.structuring {
+  background: #e9f0fb;
+  color: var(--accent-3);
+}
+
+.log {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  border-radius: 6px;
+  background: #18211e;
+  color: #d8e6e1;
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.token-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.token-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  gap: 12px;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f7faf9;
+  padding: 14px;
+}
+
+.token-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.76), transparent);
+  animation: scan-line 1.7s infinite;
+}
+
+.token-hero.complete::after {
+  animation: none;
+}
+
+.token-hero h2,
+.token-hero p,
+.token-hero .eyebrow {
+  position: relative;
+  z-index: 1;
+}
+
+.token-hero p {
+  margin-top: 7px;
+  font-size: 0.86rem;
+}
+
+.token-orbit {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, #ffffff 0 30%, transparent 31%),
+    conic-gradient(from 0deg, var(--accent), var(--accent-3), var(--accent));
+  animation: spin-token 1.4s linear infinite;
+}
+
+.token-hero.complete .token-orbit {
+  animation: none;
+  background:
+    radial-gradient(circle at center, #ffffff 0 30%, transparent 31%),
+    conic-gradient(from 0deg, var(--accent), var(--accent), #6fb29f, var(--accent));
+}
+
+.token-orbit span {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.42);
+}
+
+.token-orbit span:nth-child(1) {
+  top: 2px;
+  left: 20px;
+}
+
+.token-orbit span:nth-child(2) {
+  right: 4px;
+  bottom: 10px;
+}
+
+.token-orbit span:nth-child(3) {
+  left: 4px;
+  bottom: 10px;
+}
+
+.progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eeee;
+  margin-top: 12px;
+}
+
+.progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-3));
+  transition: width 420ms ease;
+}
+
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pipeline-step {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  padding: 9px 6px;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.pipeline-step span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #edf2f0;
+  color: inherit;
+  font-weight: 900;
+}
+
+.pipeline-step.current {
+  border-color: rgba(49, 95, 156, 0.38);
+  color: var(--accent-3);
+}
+
+.pipeline-step.current span {
+  background: #e9f0fb;
+  animation: pulse-ring 1.25s infinite;
+}
+
+.pipeline-step.done {
+  border-color: rgba(22, 115, 95, 0.26);
+  color: var(--accent);
+}
+
+.pipeline-step.done span {
+  background: #e6f3ef;
+}
+
+.token-meta div {
+  border-radius: 6px;
+  background: #f3f6f5;
+  padding: 10px;
+}
+
+@keyframes scan-line {
+  to {
+    transform: translateX(110%);
+  }
+}
+
+@keyframes spin-token {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(49, 95, 156, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgba(49, 95, 156, 0);
+  }
+}
+
+.token-meta dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.token-meta dd {
+  margin: 5px 0 0;
+  font-size: 0.86rem;
+  font-weight: 850;
+}
+
+.token-stage-card {
+  display: grid;
+  gap: 7px;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 14px;
+}
+
+.token-stage-card p {
+  font-size: 0.86rem;
+}
+
+.calculating {
+  color: var(--accent-3);
+}
+
+.calculating::after {
+  content: "";
+  display: inline-block;
+  width: 1.4em;
+  text-align: left;
+  animation: loading-dots 1.1s steps(3, end) infinite;
+}
+
+.rights-loading {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rights-loading span {
+  display: block;
+  height: 42px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #edf2f0, #f9fbfa, #edf2f0);
+  background-size: 220% 100%;
+  animation: shimmer-row 1.2s infinite linear;
+}
+
+.rights-loading span:nth-child(2) {
+  width: 88%;
+}
+
+.rights-loading span:nth-child(3) {
+  width: 72%;
+}
+
+@keyframes loading-dots {
+  0% {
+    content: "";
+  }
+  33% {
+    content: ".";
+  }
+  66% {
+    content: "..";
+  }
+  100% {
+    content: "...";
+  }
+}
+
+@keyframes shimmer-row {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+.rights-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.rights-head,
+.rights-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 80px 1.25fr;
+  min-width: 560px;
+}
+
+.rights-head {
+  background: #edf2f0;
+  color: #40504b;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.rights-head span,
+.rights-row span {
+  padding: 9px 10px;
+  border-right: 1px solid var(--line);
+}
+
+.rights-head span:last-child,
+.rights-row span:last-child {
+  border-right: 0;
+}
+
+.rights-row {
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 1280px) {
+  .answer-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    padding: 16px 10px;
+  }
+
+  .hero {
+    margin-top: 8px;
+  }
+
+  .prompt-box {
+    top: 8px;
+  }
+
+  .prompt-actions,
+  .consulting-grid,
+  .credential-grid,
+  .token-meta,
+  .extracted {
+    grid-template-columns: 1fr;
+  }
+
+  .prompt-actions {
+    display: grid;
+  }
+
+  .rank-row {
+    grid-template-columns: 1fr 70px;
+  }
+
+  .rank-row .meter {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="chat-shell">
+        <header class="hero">
+          <span class="eyebrow">AI-guided Scenario Engine</span>
+          <h1>자산 승계 상황을 입력하세요</h1>
+        </header>
+
+        <form id="scenario-form" class="prompt-box">
+          <textarea
+            id="natural-input"
+            name="naturalInput"
+            rows="4"
+            placeholder="예: 저는 김민수입니다. 서울 강남구 대치동 아파트 예상가액은 30억원이고 보유 현금은 1억원입니다. 사망 이후 배우자와 아들, 딸에게 배우자 50%, 자녀 각 25%로 상속하고 싶습니다."
+          >저는 김민수입니다. 서울 강남구 대치동 아파트 예상가액은 30억원이고 보유 현금은 1억원입니다. 제가 사망한 이후 배우자와 아들, 딸에게 배우자 50%, 자녀 각 25%로 상속하고 싶고 상속세 납부 재원이 부족할 것 같습니다.</textarea>
+          <div class="prompt-actions">
+            <button id="run-button" class="send-button" type="submit" aria-label="전송">↑</button>
+          </div>
+          <div class="demo-prompts" aria-label="시연 입력 예시">
+            <button type="button" data-demo="inheritance">상속</button>
+            <button type="button" data-demo="gift">증여</button>
+            <button type="button" data-demo="settlement">정산</button>
+            <button type="button" data-demo="liquidity">유동화</button>
+          </div>
+        </form>
+
+        <section class="answer-layout" id="answer-layout" hidden>
+          <section class="secondary-panel" id="identity-panel"></section>
+
+          <section class="answer-main">
+            <div class="primary-panel" id="scenario-result"></div>
+            <section class="consulting-panel" id="consulting-panel"></section>
+          </section>
+
+          <section class="technical-flow">
+            <section class="secondary-panel" id="token-panel"></section>
+          </section>
+        </section>
+      </section>
+    </main>
+    <script type="module">
+
+const { evaluateScenario } = (() => {
+const SCENARIOS = {
+  inheritance: {
+    id: "inheritance",
+    title: "사후 상속 배분형",
+    badge: "Post-mortem allocation",
+    description: "사망 이후 자산을 법정 또는 지정 상속인에게 배분하는 시나리오입니다.",
+    tone: "상속인 확정, 사망 확인, 배분 기준 고정이 핵심입니다.",
+    requiredCredentials: ["KycCredential", "FamilyRelationCredential", "AssetOwnershipCredential"],
+    tokenNature: "상속 조건부 권리 단위",
+    stages: [
+      "피상속인 및 상속인 후보 식별",
+      "가족 관계와 자산 소유 확인",
+      "사망 확인 오라클 대기 조건 설정",
+      "상속인별 배분 비율 확정",
+      "사망 확인 이후 권리 단위 자동 분배"
+    ]
+  },
+  lifetimeGift: {
+    id: "lifetimeGift",
+    title: "생전 표준 증여형",
+    badge: "Lifetime gift template",
+    description: "사망 전 자산을 미리 증여하는 시나리오로, 날짜나 나이 같은 검증 가능한 조건을 기준으로 합니다.",
+    tone: "증여 시점, 수증자, 표준 조건의 명확성이 핵심입니다.",
+    requiredCredentials: ["KycCredential", "FamilyRelationCredential", "AssetOwnershipCredential"],
+    tokenNature: "시점 조건부 증여 권리 단위",
+    stages: [
+      "증여자와 수증자 식별",
+      "표준 증여 조건 선택",
+      "조건 날짜 또는 나이 기준 확인",
+      "증여 대상 권리 단위 산정",
+      "조건 충족 시 수증자에게 권리 이전"
+    ]
+  },
+  familySettlement: {
+    id: "familySettlement",
+    title: "가족 간 내부 정산형",
+    badge: "Internal family settlement",
+    description: "공동소유자나 가족 구성원 사이에서 권리 단위를 조정하고 정산하는 시나리오입니다.",
+    tone: "현재 보유 비율, 조정 후 비율, 정산금의 균형이 핵심입니다.",
+    requiredCredentials: ["KycCredential", "FamilyRelationCredential", "AssetOwnershipCredential"],
+    tokenNature: "내부 정산용 가족 권리 단위",
+    stages: [
+      "공동소유자와 가족 구성원 식별",
+      "현재 보유 지분 입력",
+      "목표 지분과 정산금 산정",
+      "가족 간 동의 상태 확인",
+      "권리 단위 재배정 및 정산 기록 생성"
+    ]
+  },
+  externalLiquidity: {
+    id: "externalLiquidity",
+    title: "일부 권리 외부 유동화 준비형",
+    badge: "External liquidity prep",
+    description: "자산의 일부 권리를 외부 투자자나 기관에 매각하여 현금을 확보하기 위해 준비하는 시나리오입니다.",
+    tone: "매각 가능 지분, 외부 투자자 검토, 유동화 준비 상태가 핵심입니다.",
+    requiredCredentials: ["KycCredential", "AssetOwnershipCredential"],
+    tokenNature: "외부 유동화 후보 권리 단위",
+    stages: [
+      "유동화 대상 자산과 소유자 확인",
+      "외부 매각 가능 권리 비율 산정",
+      "투자자 제공용 권리 요약 생성",
+      "제한 조건과 내부 보유분 분리",
+      "외부 배정 가능 상태로 구조화"
+    ]
+  }
+};
+
+const QUESTIONS = [
+  {
+    id: "primaryGoal",
+    label: "주요 목적",
+    weight: 4,
+    options: [
+      { value: "afterDeath", label: "사망 이후 상속 배분", scores: { inheritance: 4 } },
+      { value: "beforeDeath", label: "생전 증여", scores: { lifetimeGift: 4 } },
+      { value: "rebalanceFamily", label: "가족/공동소유자 간 지분 조정", scores: { familySettlement: 4 } },
+      { value: "cashOut", label: "일부 권리 매각으로 현금 확보", scores: { externalLiquidity: 4 } }
+    ]
+  },
+  {
+    id: "timing",
+    label: "실행 기준",
+    weight: 3,
+    options: [
+      { value: "deathOracle", label: "사망 확인 이후", scores: { inheritance: 3 } },
+      { value: "dateOrAge", label: "날짜 또는 나이 도달", scores: { lifetimeGift: 3 } },
+      { value: "agreement", label: "가족 간 합의 완료", scores: { familySettlement: 3 } },
+      { value: "investorReady", label: "외부 투자자 검토 준비", scores: { externalLiquidity: 3 } }
+    ]
+  },
+  {
+    id: "participants",
+    label: "관련 당사자",
+    weight: 2,
+    options: [
+      { value: "heirs", label: "배우자/자녀 등 상속인", scores: { inheritance: 2, lifetimeGift: 1 } },
+      { value: "donee", label: "특정 수증자", scores: { lifetimeGift: 2 } },
+      { value: "coOwners", label: "공동소유자 또는 가족 구성원", scores: { familySettlement: 2 } },
+      { value: "outsideInvestor", label: "외부 투자자/기관", scores: { externalLiquidity: 2 } }
+    ]
+  },
+  {
+    id: "assetState",
+    label: "자산 상태",
+    weight: 2,
+    options: [
+      { value: "singleOwner", label: "단독 소유 실물자산", scores: { inheritance: 1, lifetimeGift: 1, externalLiquidity: 1 } },
+      { value: "sharedOwnership", label: "공동소유 또는 가족 보유", scores: { familySettlement: 2, inheritance: 1 } },
+      { value: "dividableRights", label: "일부 권리 분리 가능", scores: { externalLiquidity: 2, familySettlement: 1 } },
+      { value: "notSure", label: "아직 불명확", scores: { inheritance: 1, lifetimeGift: 1, familySettlement: 1, externalLiquidity: 1 } }
+    ]
+  },
+  {
+    id: "cashNeed",
+    label: "현금화 필요",
+    weight: 2,
+    options: [
+      { value: "none", label: "없음", scores: { inheritance: 1, lifetimeGift: 1 } },
+      { value: "familySettlementCash", label: "가족 간 정산금 필요", scores: { familySettlement: 2 } },
+      { value: "externalCash", label: "외부 매각으로 현금 확보 필요", scores: { externalLiquidity: 3 } },
+      { value: "later", label: "추후 검토", scores: { inheritance: 1, externalLiquidity: 1 } }
+    ]
+  }
+];
+
+function createEmptyScores() {
+  return Object.keys(SCENARIOS).reduce((acc, key) => {
+    acc[key] = { score: 0, reasons: [] };
+    return acc;
+  }, {});
+}
+
+function evaluateScenario(answers, details = {}) {
+  const scores = createEmptyScores();
+
+  QUESTIONS.forEach((question) => {
+    const selected = question.options.find((option) => option.value === answers[question.id]);
+    if (!selected) return;
+
+    Object.entries(selected.scores).forEach(([scenarioId, score]) => {
+      scores[scenarioId].score += score;
+      scores[scenarioId].reasons.push(`${question.label}: ${selected.label}`);
+    });
+  });
+
+  applyDetailSignals(scores, details);
+
+  const ranked = Object.entries(scores)
+    .map(([scenarioId, result]) => ({
+      ...SCENARIOS[scenarioId],
+      score: result.score,
+      reasons: result.reasons
+    }))
+    .sort((a, b) => b.score - a.score);
+
+  const winner = ranked[0];
+
+  return {
+    winner,
+    ranked,
+    confidence: calculateConfidence(ranked),
+    generatedAt: new Date().toISOString(),
+    scenarioPlan: buildScenarioPlan(winner, details)
+  };
+}
+
+function applyDetailSignals(scores, details) {
+  const text = [
+    details.assetName,
+    details.familyMemo,
+    details.targetDate,
+    details.liquidityAmount,
+    details.desiredSplit
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  const signals = [
+    { pattern: /(사망|상속|유언|배우자|자녀)/, scenario: "inheritance", reason: "상속 관련 상세 입력 감지" },
+    { pattern: /(증여|생전|만\s*\d+|생일|날짜)/, scenario: "lifetimeGift", reason: "생전 증여 조건 입력 감지" },
+    { pattern: /(공동|정산|합의|지분 조정|가족 간)/, scenario: "familySettlement", reason: "가족 내부 정산 입력 감지" },
+    { pattern: /(현금|매각|투자자|기관|유동화|외부)/, scenario: "externalLiquidity", reason: "외부 유동화 입력 감지" }
+  ];
+
+  signals.forEach((signal) => {
+    if (signal.pattern.test(text)) {
+      scores[signal.scenario].score += 2;
+      scores[signal.scenario].reasons.push(signal.reason);
+    }
+  });
+}
+
+function calculateConfidence(ranked) {
+  const top = ranked[0]?.score || 0;
+  const second = ranked[1]?.score || 0;
+  if (top === 0) return 0;
+  const gap = Math.max(top - second, 0);
+  return Math.min(96, Math.round(58 + gap * 8 + top * 2));
+}
+
+function buildScenarioPlan(scenario, details) {
+  const assetName = details.assetName || "서울 소재 부동산";
+  const desiredSplit = details.desiredSplit || "입력된 지분 조건";
+  const targetDate = details.targetDate || "검증 가능한 조건 발생 시점";
+  const liquidityAmount = details.liquidityAmount || "입력된 목표 금액";
+  const transferPercent = details.transferPercent ? `${details.transferPercent}%` : "입력된 지분";
+  const targetOwnerPercent = details.targetOwnerPercent ? `${details.targetOwnerPercent}%` : "목표 지분";
+
+  const templates = {
+    inheritance: [
+      `${assetName}의 소유권과 상속 대상자를 확인합니다.`,
+      "예상 상속세와 납부 재원 부족분을 산정합니다.",
+      "사망 확인 오라클 이벤트를 실행 조건으로 확인합니다.",
+      `${desiredSplit} 규칙으로 상속 배분안을 생성합니다.`
+    ],
+    lifetimeGift: [
+      `${assetName} 중 증여 대상 ${transferPercent}의 가치를 산정합니다.`,
+      `기준 조건을 ${targetDate}(으)로 확인합니다.`,
+      "수증자와 가족 관계를 확인합니다.",
+      "증여세와 원소유자 잔여 지분을 함께 계산합니다."
+    ],
+    familySettlement: [
+      `${assetName}의 현재 공동 보유 구조를 확인합니다.`,
+      `조정 후 목표 지분 ${targetOwnerPercent} 기준으로 차액을 계산합니다.`,
+      "정산금을 산정하고 정산 후 보유 구조를 표시합니다.",
+      "합의 완료 상태를 기준으로 권리 재배정안을 생성합니다."
+    ],
+    externalLiquidity: [
+      `${assetName} 중 외부 제공 가능 지분을 분리합니다.`,
+      `${liquidityAmount} 확보에 필요한 지분율을 계산합니다.`,
+      "원소유자 잔여 지분과 투자자 제안 지분을 나눠 표시합니다.",
+      "외부 투자자 검토용 권리 구조를 생성합니다."
+    ]
+  };
+
+  return templates[scenario.id];
+}
+
+function getQuestions() {
+  return QUESTIONS;
+}
+
+function getScenario(id) {
+  return SCENARIOS[id];
+}
+
+function getScenarios() {
+  return Object.values(SCENARIOS);
+}
+
+return { evaluateScenario, getQuestions, getScenario, getScenarios };
+})();
+
+const { createMockWallet, verifyPresentation } = (() => {
+const CREDENTIALS = {
+  KycCredential: {
+    target: "본인 확인",
+    issuer: "외부 신뢰 기관",
+    note: "DID 지갑 소유주와 사용자 일치 여부 확인"
+  },
+  FamilyRelationCredential: {
+    target: "가족 관계",
+    issuer: "정부/법원",
+    note: "상속인 및 수증자의 법적 적격성 확인"
+  },
+  AssetOwnershipCredential: {
+    target: "자산 소유",
+    issuer: "등기소/신탁사",
+    note: "유동화 대상 실물자산의 소유권 및 권리 확인"
+  }
+};
+
+function createMockWallet(userName = "사용자") {
+  return {
+    did: `did:heritage:${slugify(userName)}-${Math.floor(1000 + Math.random() * 9000)}`,
+    holder: userName,
+    credentials: Object.entries(CREDENTIALS).map(([name, config]) => ({
+      name,
+      ...config,
+      issuedAt: new Date().toISOString(),
+      status: "READY"
+    }))
+  };
+}
+
+async function verifyPresentation(requiredCredentials, wallet, onStep) {
+  const steps = [
+    { status: "SUBMITTED", message: `${wallet.did} 지갑에서 VP 제출` },
+    { status: "CHECKING", message: "자격증명 발급 주체 확인" },
+    { status: "CHECKING", message: "제출자와 DID 소유자 일치 여부 확인" },
+    { status: "VERIFIED", message: "필수 인증 항목 확인 완료" }
+  ];
+
+  for (const step of steps) {
+    onStep?.(step);
+    await wait(750);
+  }
+
+  return requiredCredentials.map((name) => ({
+    ...CREDENTIALS[name],
+    name,
+    status: "VERIFIED"
+  }));
+}
+
+function listCredentialDefinitions() {
+  return CREDENTIALS;
+}
+
+function slugify(value) {
+  return String(value || "user")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9가-힣]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+return { createMockWallet, verifyPresentation, listCredentialDefinitions };
+})();
+
+const { createTokenization, runTokenizationFlow } = (() => {
+const TOTAL_SUPPLY = 10000;
+
+function createTokenization(scenario, details = {}) {
+  const tokenId = createTokenId(scenario.id, details.assetName);
+
+  return {
+    tokenization: {
+      token_id: tokenId,
+      total_supply: TOTAL_SUPPLY,
+      status: "PENDING",
+      scenario_id: scenario.id,
+      scenario_type: scenario.title,
+      token_nature: scenario.tokenNature,
+      created_at: new Date().toISOString()
+    },
+    rights: buildRights(scenario.id, details),
+    logs: [`${tokenId} tokenization request created`]
+  };
+}
+
+async function runTokenizationFlow(state, onUpdate) {
+  const steps = getFlowSteps(state.tokenization.scenario_id);
+
+  for (const step of steps) {
+    state.tokenization.status = step.status;
+    state.logs.push(step.log);
+    onUpdate?.(structuredCloneSafe(state));
+    await wait(1800);
+  }
+
+  return state;
+}
+
+function getFlowSteps(scenarioId) {
+  const commonFinal = "발행 완료: Tokenization 및 Rights 상태 확정";
+
+  return {
+    inheritance: [
+      { status: "PENDING", log: "신청 접수: 사망 확인 오라클 조건 확인" },
+      { status: "STRUCTURING", log: "구조화 진행: 입력된 배분 조건에 따라 전체 권리 분할" },
+      { status: "ISSUED", log: commonFinal }
+    ],
+    lifetimeGift: [
+      { status: "PENDING", log: "신청 접수: 증여 조건 날짜와 수증자 항목 확인" },
+      { status: "STRUCTURING", log: "구조화 진행: 조건부 증여 수령권과 원소유자 보유분 분리" },
+      { status: "ISSUED", log: commonFinal }
+    ],
+    familySettlement: [
+      { status: "PENDING", log: "신청 접수: 가족 합의 상태와 공동소유 항목 확인" },
+      { status: "STRUCTURING", log: "구조화 진행: 목표 지분과 정산금 기준으로 보유 구조 재배치" },
+      { status: "ISSUED", log: commonFinal }
+    ],
+    externalLiquidity: [
+      { status: "PENDING", log: "신청 접수: 외부 투자자 검토용 권리 패키지 생성" },
+      { status: "STRUCTURING", log: "구조화 진행: 원소유자 보유분과 유동화 후보 권리 분리" },
+      { status: "ISSUED", log: commonFinal }
+    ]
+  }[scenarioId];
+}
+
+function buildRights(scenarioId, details) {
+  const names = parsePeople(details.familyMemo);
+  const fallbackFamily = names.length ? names : ["배우자", "자녀 A", "자녀 B"];
+
+  if (scenarioId === "inheritance") {
+    const explicitSplit = buildInheritanceSplit(fallbackFamily, details.desiredSplit);
+    if (explicitSplit.length) return explicitSplit;
+
+    const units = Math.floor(TOTAL_SUPPLY / fallbackFamily.length);
+    return fallbackFamily.map((holder, index) => ({
+      holder,
+      relationship: index === 0 ? "상속인" : "상속인",
+      units: index === fallbackFamily.length - 1 ? TOTAL_SUPPLY - units * index : units,
+      rights_type: "INHERITANCE_CLAIM"
+    }));
+  }
+
+  if (scenarioId === "lifetimeGift") {
+    const giftUnits = percentToUnits(details.transferPercent || 40);
+    return [
+      { holder: fallbackFamily[0] || "수증자", relationship: "수증자", units: giftUnits, rights_type: "GIFT_RECEIVABLE" },
+      { holder: "증여자", relationship: "원소유자", units: TOTAL_SUPPLY - giftUnits, rights_type: "RETAINED_OWNERSHIP" }
+    ];
+  }
+
+  if (scenarioId === "familySettlement") {
+    const ownerUnits = percentToUnits(details.targetOwnerPercent || 60);
+    const coOwnerUnits = TOTAL_SUPPLY - ownerUnits;
+    return [
+      { holder: "김민수", relationship: "정산 후 보유자", units: ownerUnits, rights_type: "FAMILY_SETTLED_RIGHT" },
+      { holder: fallbackFamily.find((holder) => holder === "형제") || "형제", relationship: "정산 후 보유자", units: coOwnerUnits, rights_type: "FAMILY_SETTLED_RIGHT" }
+    ];
+  }
+
+  const liquidityUnits = percentToUnits(details.transferPercent || 30);
+  return [
+    { holder: "원소유자", relationship: "보유자", units: TOTAL_SUPPLY - liquidityUnits, rights_type: "RETAINED_OWNERSHIP" },
+    { holder: "외부 투자자", relationship: "매각 후보", units: liquidityUnits, rights_type: "LIQUIDITY_CANDIDATE" }
+  ];
+}
+
+function buildInheritanceSplit(holders, desiredSplit = "") {
+  const text = String(desiredSplit || "");
+  const spousePercent = getPercentAfterLabel(text, "배우자");
+  const childPercent = getPercentAfterLabel(text, "자녀");
+
+  if (!spousePercent && !childPercent) return [];
+
+  const spouse = holders.find((holder) => holder === "배우자");
+  const children = holders.filter((holder) => holder !== "배우자" && holder !== "자녀");
+  const rows = [];
+
+  if (spouse && spousePercent) {
+    rows.push(createInheritanceRight(spouse, percentToUnits(spousePercent)));
+  }
+
+  if (children.length && childPercent) {
+    const childUnits = percentToUnits(childPercent);
+    children.forEach((child) => rows.push(createInheritanceRight(child, childUnits)));
+  }
+
+  const assigned = rows.reduce((sum, row) => sum + row.units, 0);
+  if (!rows.length || assigned !== TOTAL_SUPPLY) return [];
+  return rows;
+}
+
+function createInheritanceRight(holder, units) {
+  return {
+    holder,
+    relationship: "상속인",
+    units,
+    rights_type: "INHERITANCE_CLAIM"
+  };
+}
+
+function getPercentAfterLabel(text, label) {
+  const match = text.match(new RegExp(`${label}\\s*(?:각\\s*)?(\\d+)%`));
+  return match ? Number(match[1]) : 0;
+}
+
+function percentToUnits(percent) {
+  return Math.round((TOTAL_SUPPLY * percent) / 100);
+}
+
+function parsePeople(value) {
+  if (!value) return [];
+  return value
+    .split(/[,/\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+}
+
+function createTokenId(scenarioId, assetName = "") {
+  const prefix = {
+    inheritance: "HERIT",
+    lifetimeGift: "GIFT",
+    familySettlement: "SETTLE",
+    externalLiquidity: "LIQ"
+  }[scenarioId];
+
+  const asset = assetName.includes("서울") ? "SEOUL" : "ASSET";
+  return `${prefix}-${asset}-${String(Math.floor(1 + Math.random() * 999)).padStart(3, "0")}`;
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function structuredCloneSafe(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+return { createTokenization, runTokenizationFlow };
+})();
+
+const form = document.querySelector("#scenario-form");
+const naturalInput = document.querySelector("#natural-input");
+const resultMount = document.querySelector("#scenario-result");
+const consultingMount = document.querySelector("#consulting-panel");
+const identityMount = document.querySelector("#identity-panel");
+const tokenMount = document.querySelector("#token-panel");
+const runButton = document.querySelector("#run-button");
+const answerLayout = document.querySelector("#answer-layout");
+const technicalFlow = document.querySelector(".technical-flow");
+
+let latestRunId = 0;
+
+const demoPrompts = {
+  inheritance:
+    "저는 김민수입니다. 서울 강남구 대치동 아파트 예상가액은 30억원이고 보유 현금은 1억원입니다. 제가 사망한 이후 배우자와 아들, 딸에게 배우자 50%, 자녀 각 25%로 상속하고 싶고 상속세 납부 재원이 부족할 것 같습니다.",
+  gift:
+    "저는 김민수입니다. 서울 송파구 잠실 오피스텔 예상가액은 12억원입니다. 이 중 지분 40%를 2027년 5월 1일에 딸에게 생전 증여하고 싶습니다.",
+  settlement:
+    "저는 김민수입니다. 형제와 공동소유 중인 경기도 판교 상가 예상가액은 20억원입니다. 현재 저 50%, 형제 50%인데 가족 간 합의로 저 60%, 형제 40%로 조정하고 정산금도 계산하고 싶습니다.",
+  liquidity:
+    "저는 김민수입니다. 성수동 상가 예상가액은 18억원입니다. 일부 권리 30%를 외부 투자자에게 매각해서 3억원 정도 현금을 확보하고 싶습니다."
+};
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!naturalInput.value.trim()) {
+    naturalInput.focus();
+    return;
+  }
+
+  const runId = ++latestRunId;
+  runButton.disabled = true;
+  runButton.textContent = "…";
+  answerLayout.hidden = false;
+  resultMount.innerHTML = "";
+  consultingMount.hidden = true;
+  identityMount.hidden = false;
+  tokenMount.hidden = true;
+  technicalFlow.hidden = true;
+
+  const parsed = parseNaturalScenario(naturalInput.value);
+  const { answers, details } = parsed;
+
+  const evaluation = evaluateScenario(answers, details);
+  const wallet = createMockWallet(details.userName || "사용자");
+  renderIdentityPending(wallet, evaluation.winner.requiredCredentials);
+  focusPanel(identityMount);
+
+  const verifiedCredentials = await verifyPresentation(
+    evaluation.winner.requiredCredentials,
+    wallet,
+    (step) => {
+      if (runId !== latestRunId) return;
+      appendIdentityLog(step);
+    }
+  );
+
+  if (runId !== latestRunId) return;
+  renderIdentityVerified(wallet, verifiedCredentials);
+  focusPanel(identityMount);
+  await wait(700);
+
+  await streamScenarioResult(evaluation, parsed, naturalInput.value, runId);
+  if (runId !== latestRunId) return;
+
+  renderConsultingPanel(evaluation.winner, details);
+  consultingMount.hidden = false;
+  focusPanel(consultingMount);
+  await wait(900);
+
+  technicalFlow.hidden = false;
+
+  const tokenState = createTokenization(evaluation.winner, details);
+  tokenMount.hidden = false;
+  renderTokenState(tokenState);
+  focusPanel(tokenMount);
+
+  await runTokenizationFlow(tokenState, (state) => {
+    if (runId !== latestRunId) return;
+    renderTokenState(state);
+    focusPanel(tokenMount);
+  });
+
+  if (runId === latestRunId) {
+    runButton.disabled = false;
+    runButton.textContent = "↑";
+  }
+});
+
+function focusPanel(element) {
+  element?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+naturalInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+document.querySelectorAll("[data-demo]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const prompt = demoPrompts[button.dataset.demo];
+    if (!prompt) return;
+    naturalInput.value = prompt;
+    naturalInput.focus();
+  });
+});
+
+async function streamScenarioResult(evaluation, parsed, userPrompt, runId) {
+  resultMount.innerHTML = `
+    <div class="chat-result">
+      <div class="message user-message">${escapeHtml(userPrompt)}</div>
+      <div class="message assistant-message">
+        <div class="thinking" id="thinking">분석 중</div>
+        <div class="streaming-text" id="streaming-text"></div>
+      </div>
+    </div>
+  `;
+
+  await playThinkingSequence(runId);
+  if (runId !== latestRunId) return;
+
+  const thinking = document.querySelector("#thinking");
+  const streamTarget = document.querySelector("#streaming-text");
+  if (!streamTarget) return;
+  if (thinking) thinking.remove();
+
+  const response = buildAssistantResponse(evaluation, parsed);
+  await streamText(streamTarget, response, runId);
+}
+
+async function playThinkingSequence(runId) {
+  const thinking = document.querySelector("#thinking");
+  const steps = ["입력 의도 분석 중", "세금과 현금 흐름 계산 중", "권리 구조화안 준비 중"];
+
+  for (const step of steps) {
+    if (runId !== latestRunId) return;
+    if (thinking) thinking.textContent = step;
+    await wait(900);
+  }
+}
+
+function buildAssistantResponse(evaluation, parsed) {
+  const { winner, confidence, scenarioPlan } = evaluation;
+  const profile = getScenarioResponseProfile(winner.id);
+  const reasons = winner.reasons.slice(0, 4).map((reason) => `- ${reason}`).join("\n");
+  const steps = scenarioPlan.map((step, index) => `${index + 1}. ${step}`).join("\n");
+
+  return [
+    profile.opening,
+    `입력 내용을 기준으로 보면 ${winner.title}이 가장 적합합니다.`,
+    "",
+    `${winner.description}`,
+    `${winner.tone}`,
+    "",
+    `판단 신뢰도는 ${confidence}%입니다.`,
+    "",
+    "제가 읽어낸 핵심 정보는 다음과 같습니다.",
+    `- 사용자: ${parsed.details.userName}`,
+    `- 자산: ${parsed.details.assetName}`,
+    `- 예상가액: ${formatWon(parsed.details.assetValue)}`,
+    `- 보유 현금: ${formatWon(parsed.details.cashOnHand)}`,
+    `- 관계자: ${parsed.details.familyMemo}`,
+    `- 실행 조건: ${parsed.details.targetDate}`,
+    "",
+    "컨설팅 결과는 아래 요약 카드에서 수치로 정리했습니다.",
+    "",
+    "추천 근거:",
+    reasons,
+    "",
+    "진행 흐름:",
+    steps,
+    "",
+    profile.tokenPreview,
+    "",
+    "상담 전 인증은 완료되었고, 다음 단계에서 권리 구조화를 진행합니다."
+  ].join("\n");
+}
+
+function buildConsultingSummary(scenarioId, details) {
+  if (scenarioId !== "inheritance" || !details.assetValue) {
+    return "컨설팅 요약:\n- 입력된 목적에 맞춰 권리 이전 방식과 필요한 인증 항목을 먼저 정리합니다.";
+  }
+
+  const plan = calculateInheritancePlan(details);
+  return [
+    "컨설팅 요약:",
+    `- 입력 자산가액 ${formatWon(plan.assetValue)} 기준 예상 상속세는 약 ${formatWon(plan.estimatedTax)}입니다.`,
+    `- 현재 보유 현금 ${formatWon(plan.cashOnHand)}을 반영하면 납부 재원은 약 ${formatWon(plan.cashShortfall)} 부족합니다.`,
+    `- 전체 권리 중 약 ${plan.liquidityPercent}%를 유동화 후보로 분리하면 부족 재원을 맞출 수 있습니다.`,
+    `- 급매로 전체 자산을 처분하는 대신 일부 권리만 구조화하면 약 ${formatWon(plan.avoidedDiscountLoss)}의 급매 할인 손실을 피하는 전략이 가능합니다.`
+  ].join("\n");
+}
+
+function renderConsultingPanel(scenario, details) {
+  if (!details.assetValue) {
+    consultingMount.innerHTML = `
+      <div class="consulting-head">
+        <div class="consulting-title-row">
+          <span class="eyebrow">Consulting Result</span>
+          <span class="scenario-chip">${scenario.title}</span>
+        </div>
+        <h2>권리 이전 전략 요약</h2>
+      </div>
+      <p>입력된 목적에 맞춰 권리 이전 방식과 필요한 인증 항목을 정리했습니다.</p>
+    `;
+    return;
+  }
+
+  if (scenario.id === "lifetimeGift") {
+    renderGiftConsultingPanel(scenario, details);
+    return;
+  }
+
+  if (scenario.id === "familySettlement") {
+    renderSettlementConsultingPanel(scenario, details);
+    return;
+  }
+
+  if (scenario.id === "externalLiquidity") {
+    renderLiquidityConsultingPanel(scenario, details);
+    return;
+  }
+
+  const plan = calculateInheritancePlan(details);
+  consultingMount.innerHTML = `
+    <div class="consulting-head">
+      <div class="consulting-title-row">
+        <span class="eyebrow">Consulting Result</span>
+        <span class="scenario-chip">${scenario.title}</span>
+      </div>
+      <h2>상속세 납부 재원 전략</h2>
+      <p>${details.assetName}을 급매하지 않고 일부 권리 유동화로 납부 재원을 맞추는 안입니다.</p>
+    </div>
+    <div class="consulting-grid">
+      ${consultingMetric("예상 상속세", formatWon(plan.estimatedTax), "상속재산가액에서 기본 공제 가정을 반영")}
+      ${consultingMetric("부족 현금", formatWon(plan.cashShortfall), `${formatWon(plan.cashOnHand)} 보유 현금 반영 후`)}
+      ${consultingMetric("필요 유동화", `${plan.liquidityPercent}%`, "납부 재원 확보에 필요한 최소 비율")}
+      ${consultingMetric("급매 손실 회피", formatWon(plan.avoidedDiscountLoss), "10% 급매 할인 가정 기준")}
+    </div>
+    <div class="strategy-line">
+      <b>추천:</b> 배우자 50%, 아들 25%, 딸 25% 상속 구조를 유지하면서 약 ${plan.liquidityPercent}% 권리를 유동화 후보로 분리합니다.
+    </div>
+  `;
+}
+
+function renderGiftConsultingPanel(scenario, details) {
+  const plan = calculateGiftPlan(details);
+  consultingMount.innerHTML = consultingPanelTemplate({
+    scenarioTitle: scenario.title,
+    title: "생전 증여 세금 전략",
+    copy: `${details.assetName}의 일부 지분을 조건 날짜에 이전하는 안입니다.`,
+    metrics: [
+      consultingMetric("증여 대상 가치", formatWon(plan.giftValue), `${plan.giftPercent}% 지분 기준`),
+      consultingMetric("예상 증여세", formatWon(plan.estimatedTax), "성년 자녀 공제 5천만원 가정"),
+      consultingMetric("원소유자 잔여", `${100 - plan.giftPercent}%`, formatWon(plan.retainedValue)),
+      consultingMetric("이전 시점", details.targetDate, "조건 충족 시 권리 이전")
+    ],
+    strategy: `추천: ${plan.giftPercent}%만 조건부 증여 권리로 분리하고, 나머지 ${100 - plan.giftPercent}%는 원소유자 보유 권리로 유지합니다.`
+  });
+}
+
+function renderSettlementConsultingPanel(scenario, details) {
+  const plan = calculateSettlementPlan(details);
+  consultingMount.innerHTML = consultingPanelTemplate({
+    scenarioTitle: scenario.title,
+    title: "가족 간 지분 정산 전략",
+    copy: `${details.assetName}의 현재 지분과 목표 지분 차이를 정산금으로 맞추는 안입니다.`,
+    metrics: [
+      consultingMetric("자산가액", formatWon(plan.assetValue), "입력 예상가액 기준"),
+      consultingMetric("목표 지분 차이", `${plan.shiftPercent}%`, "50:50에서 60:40 조정"),
+      consultingMetric("정산금", formatWon(plan.settlementAmount), "이전되는 지분 가치"),
+      consultingMetric("권리 재배치", "60 / 40", "정산 후 보유 구조")
+    ],
+    strategy: `추천: ${formatWon(plan.settlementAmount)} 정산금을 기준으로 보유 구조를 저 60%, 형제 40%로 재배치합니다.`
+  });
+}
+
+function renderLiquidityConsultingPanel(scenario, details) {
+  const plan = calculateLiquidityPlan(details);
+  consultingMount.innerHTML = consultingPanelTemplate({
+    scenarioTitle: scenario.title,
+    title: "외부 유동화 조달 전략",
+    copy: `${details.assetName}의 일부 권리만 외부 투자자에게 제시해 필요한 현금을 확보하는 안입니다.`,
+    metrics: [
+      consultingMetric("필요 현금", formatWon(plan.targetCash), "입력 조달 목표"),
+      consultingMetric("필요 지분", `${plan.requiredPercent}%`, "예상가액 대비 조달 비율"),
+      consultingMetric("제안 지분", `${plan.offeredPercent}%`, "투자자에게 제시할 후보 지분"),
+      consultingMetric("잔여 보유", `${100 - plan.offeredPercent}%`, "원소유자 보유 권리")
+    ],
+    strategy: `추천: ${plan.offeredPercent}%를 유동화 후보로 분리하면 목표 현금 ${formatWon(plan.targetCash)}를 확보하고도 ${100 - plan.offeredPercent}% 권리를 유지할 수 있습니다.`
+  });
+}
+
+function consultingPanelTemplate({ scenarioTitle, title, copy, metrics, strategy }) {
+  return `
+    <div class="consulting-head">
+      <div class="consulting-title-row">
+        <span class="eyebrow">Consulting Result</span>
+        <span class="scenario-chip">${scenarioTitle}</span>
+      </div>
+      <h2>${title}</h2>
+      <p>${copy}</p>
+    </div>
+    <div class="consulting-grid">
+      ${metrics.join("")}
+    </div>
+    <div class="strategy-line">
+      <b>추천:</b> ${strategy.replace(/^추천:\s*/, "")}
+    </div>
+  `;
+}
+
+function consultingMetric(label, value, note) {
+  return `
+    <div class="consulting-metric">
+      <span>${label}</span>
+      <strong>${value}</strong>
+      <em>${note}</em>
+    </div>
+  `;
+}
+
+function calculateInheritancePlan(details) {
+  const assetValue = details.assetValue || 0;
+  const cashOnHand = details.cashOnHand || 0;
+  const assumedDeduction = 1100000000;
+  const taxableBase = Math.max(assetValue - assumedDeduction, 0);
+  const estimatedTax = calculateInheritanceTax(taxableBase);
+  const cashShortfall = Math.max(estimatedTax - cashOnHand, 0);
+  const liquidityPercent = assetValue ? Math.ceil((cashShortfall / assetValue) * 100) : 0;
+  const avoidedDiscountLoss = Math.round(assetValue * 0.1);
+
+  return {
+    assetValue,
+    cashOnHand,
+    taxableBase,
+    estimatedTax,
+    cashShortfall,
+    liquidityPercent,
+    avoidedDiscountLoss
+  };
+}
+
+function calculateInheritanceTax(taxableBase) {
+  const brackets = [
+    { limit: 100000000, rate: 0.1, deduction: 0 },
+    { limit: 500000000, rate: 0.2, deduction: 10000000 },
+    { limit: 1000000000, rate: 0.3, deduction: 60000000 },
+    { limit: 3000000000, rate: 0.4, deduction: 160000000 },
+    { limit: Infinity, rate: 0.5, deduction: 460000000 }
+  ];
+  const bracket = brackets.find((item) => taxableBase <= item.limit);
+  return Math.max(Math.round(taxableBase * bracket.rate - bracket.deduction), 0);
+}
+
+function calculateGiftPlan(details) {
+  const giftPercent = details.transferPercent || 40;
+  const giftValue = Math.round((details.assetValue * giftPercent) / 100);
+  const taxableBase = Math.max(giftValue - 50000000, 0);
+  const estimatedTax = calculateInheritanceTax(taxableBase);
+  return {
+    giftPercent,
+    giftValue,
+    estimatedTax,
+    retainedValue: details.assetValue - giftValue
+  };
+}
+
+function calculateSettlementPlan(details) {
+  const targetPercent = details.targetOwnerPercent || 60;
+  const currentPercent = details.currentOwnerPercent || 50;
+  const shiftPercent = Math.max(targetPercent - currentPercent, 0);
+  return {
+    assetValue: details.assetValue,
+    shiftPercent,
+    settlementAmount: Math.round((details.assetValue * shiftPercent) / 100)
+  };
+}
+
+function calculateLiquidityPlan(details) {
+  const targetCash = details.liquidityAmountValue || 0;
+  const offeredPercent = details.transferPercent || 30;
+  const requiredPercent = details.assetValue ? Math.ceil((targetCash / details.assetValue) * 100) : 0;
+  return {
+    targetCash,
+    offeredPercent,
+    requiredPercent
+  };
+}
+
+function getScenarioResponseProfile(scenarioId) {
+  return {
+    inheritance: {
+      opening: "사망 이후 가족에게 권리가 넘어가는 상황으로 읽었습니다.",
+      tokenPreview: "권리 구조화 단계에서는 사망 확인 오라클이 충족된 뒤 전체 권리를 입력된 배분 조건에 맞춰 분할합니다."
+    },
+    lifetimeGift: {
+      opening: "사망 전 특정 시점에 미리 넘기는 증여 요청으로 읽었습니다.",
+      tokenPreview: "권리 구조화 단계에서는 날짜나 나이 조건이 충족되면 수증자에게 일부 권리가 이전되는 조건부 증여 구조로 구성합니다."
+    },
+    familySettlement: {
+      opening: "가족 또는 공동소유자 사이의 지분 조정 문제로 읽었습니다.",
+      tokenPreview: "권리 구조화 단계에서는 기존 보유 비율과 목표 비율을 비교하고, 정산금까지 반영해 보유 구조를 재배치합니다."
+    },
+    externalLiquidity: {
+      opening: "자산 일부를 외부에 제공해 현금을 확보하려는 요청으로 읽었습니다.",
+      tokenPreview: "토큰화 단계에서는 원소유자 보유분과 외부 투자자에게 제시할 유동화 후보 unit을 분리해 보여줍니다."
+    }
+  }[scenarioId];
+}
+
+async function streamText(target, text, runId) {
+  let index = 0;
+  target.classList.add("is-streaming");
+
+  while (index < text.length) {
+    if (runId !== latestRunId) return;
+    const size = chooseChunkSize(text[index]);
+    index = Math.min(index + size, text.length);
+    target.textContent = text.slice(0, index);
+    target.scrollIntoView({ block: "end", behavior: "smooth" });
+    await wait(18 + Math.random() * 34);
+  }
+
+  target.classList.remove("is-streaming");
+}
+
+function chooseChunkSize(char) {
+  if (char === "\n") return 1;
+  return Math.floor(1 + Math.random() * 4);
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function renderIdentityPending(wallet, requiredCredentials) {
+  identityMount.innerHTML = `
+    <div class="identity-summary">
+      <span class="eyebrow">DID / VC / VP</span>
+      <div class="identity-status checking">확인 중</div>
+      <h2>상담 전 인증을 확인하고 있습니다</h2>
+      <p>${requiredCredentials.map((name) => getCredentialLabel(name)).join(", ")} 항목을 확인합니다.</p>
+    </div>
+    <div class="check-list">
+      ${requiredCredentials.map((name) => checkItem(getCredentialLabel(name), "대기")).join("")}
+    </div>
+    <div class="quiet-log" id="identity-log"></div>
+  `;
+}
+
+function renderIdentityVerified(wallet, credentials) {
+  identityMount.innerHTML = `
+    <div class="identity-summary">
+      <span class="eyebrow">DID / VC / VP</span>
+      <div class="identity-status verified">완료</div>
+      <h2>상담 전 인증이 완료되었습니다</h2>
+      <p>제출된 VP에서 본인, 가족 관계, 자산 소유 항목을 확인했습니다.</p>
+    </div>
+    <div class="check-list">
+      ${credentials.map((credential) => checkItem(getCredentialLabel(credential.name), "완료")).join("")}
+    </div>
+    <details class="developer-details">
+      <summary>인증 상세</summary>
+      <dl>
+        <div><dt>DID</dt><dd>${wallet.did}</dd></div>
+        ${credentials
+          .map(
+            (credential) => `
+              <div>
+                <dt>${credential.name}</dt>
+                <dd>${credential.issuer} · ${credential.target}</dd>
+              </div>
+            `
+          )
+          .join("")}
+      </dl>
+    </details>
+  `;
+}
+
+function appendIdentityLog(step) {
+  const log = document.querySelector("#identity-log");
+  if (!log) return;
+  log.textContent = getFriendlyIdentityStep(step.status);
+}
+
+function checkItem(label, state) {
+  return `
+    <div class="check-item">
+      <span>${state === "완료" ? "✓" : "·"}</span>
+      <b>${label}</b>
+      <em>${state}</em>
+    </div>
+  `;
+}
+
+function getCredentialLabel(name) {
+  return {
+    KycCredential: "본인 확인",
+    FamilyRelationCredential: "가족 관계",
+    AssetOwnershipCredential: "자산 소유"
+  }[name] || name;
+}
+
+function getFriendlyIdentityStep(status) {
+  return {
+    SUBMITTED: "사용자 지갑 정보를 확인하는 중입니다.",
+    CHECKING: "필수 인증 정보를 대조하는 중입니다.",
+    VERIFIED: "인증 확인이 완료되었습니다."
+  }[status] || "인증을 확인하는 중입니다.";
+}
+
+function renderTokenState(state) {
+  const { tokenization, rights, logs } = state;
+  const progress = getTokenProgress(tokenization.status);
+  const isDone = tokenization.status === "ISSUED";
+  const isStructuring = tokenization.status === "STRUCTURING";
+
+  tokenMount.innerHTML = `
+    <div class="token-hero ${isDone ? "complete" : "active"}">
+      <div class="token-orbit" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <div>
+        <span class="eyebrow">Tokenization / Rights</span>
+        <h2>${isDone ? "권리 구조화 완료" : "권리 구조화 중"}</h2>
+        <p>${getTokenStatusMessage(tokenization.status)}</p>
+      </div>
+    </div>
+    <div class="progress-track" aria-label="권리 구조화 진행률">
+      <i style="width: ${progress}%"></i>
+    </div>
+    <div class="pipeline">
+      ${renderPipelineStep("PENDING", tokenization.status, "접수")}
+      ${renderPipelineStep("STRUCTURING", tokenization.status, "분할 계산")}
+      ${renderPipelineStep("ISSUED", tokenization.status, "구조화 완료")}
+    </div>
+    ${renderTokenBody(tokenization, rights, logs, isStructuring, isDone)}
+  `;
+}
+
+function renderTokenBody(tokenization, rights, logs, isStructuring, isDone) {
+  if (!isStructuring && !isDone) {
+    return `
+      <div class="token-stage-card">
+        <b>신청 내용을 접수했습니다.</b>
+        <p>${logs.at(-1)}</p>
+      </div>
+    `;
+  }
+
+  if (isStructuring) {
+    return `
+      <dl class="token-meta">
+        <div><dt>시나리오</dt><dd>${tokenization.scenario_type}</dd></div>
+        <div><dt>전체 권리</dt><dd class="calculating">계산 중</dd></div>
+        <div><dt>배분안</dt><dd class="calculating">생성 중</dd></div>
+      </dl>
+      <h3>배분안 생성 중</h3>
+      <div class="rights-loading">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <div class="quiet-log">${logs.at(-1)}</div>
+    `;
+  }
+
+  return `
+    <dl class="token-meta">
+      <div><dt>전체 권리</dt><dd>${tokenization.total_supply.toLocaleString()} 단위</dd></div>
+      <div><dt>시나리오</dt><dd>${tokenization.scenario_type}</dd></div>
+      <div><dt>권리 성격</dt><dd>${tokenization.token_nature}</dd></div>
+    </dl>
+    <h3>최종 배분안</h3>
+    <div class="rights-table">
+      <div class="rights-head"><span>대상</span><span>관계</span><span>단위</span><span>권리</span></div>
+      ${rights
+        .map(
+          (right) => `
+            <div class="rights-row">
+              <span>${right.holder}</span>
+              <span>${right.relationship}</span>
+              <span>${right.units.toLocaleString()}</span>
+              <span>${getRightTypeLabel(right.rights_type)}</span>
+            </div>
+          `
+        )
+        .join("")}
+    </div>
+    <details class="developer-details">
+      <summary>구조화 상세</summary>
+      <dl>
+        <div><dt>token_id</dt><dd>${tokenization.token_id}</dd></div>
+        <div><dt>status</dt><dd>${tokenization.status}</dd></div>
+        <div><dt>logs</dt><dd>${logs.join(" / ")}</dd></div>
+      </dl>
+    </details>
+  `;
+}
+
+function renderPipelineStep(step, current, label) {
+  const order = ["PENDING", "STRUCTURING", "ISSUED"];
+  const currentIndex = order.indexOf(current);
+  const stepIndex = order.indexOf(step);
+  const state = stepIndex < currentIndex ? "done" : stepIndex === currentIndex ? "current" : "waiting";
+
+  return `
+    <div class="pipeline-step ${state}">
+      <span>${state === "done" ? "✓" : stepIndex + 1}</span>
+      <b>${label}</b>
+    </div>
+  `;
+}
+
+function getTokenProgress(status) {
+  return {
+    PENDING: 24,
+    STRUCTURING: 68,
+    ISSUED: 100
+  }[status] || 0;
+}
+
+function getTokenStatusLabel(status) {
+  return {
+    PENDING: "접수",
+    STRUCTURING: "구조화 중",
+    ISSUED: "완료"
+  }[status] || status;
+}
+
+function getTokenStatusMessage(status) {
+  return {
+    PENDING: "입력 결과와 인증 확인 내용을 바탕으로 권리 구조화를 준비하고 있습니다.",
+    STRUCTURING: "전체 권리 단위를 계산하고 대상자별 배분안을 생성하고 있습니다.",
+    ISSUED: "Tokenization과 Rights 상태를 확정하고 권리 구조화를 완료했습니다."
+  }[status] || "권리 구조화를 진행하고 있습니다.";
+}
+
+function getRightTypeLabel(type) {
+  return {
+    INHERITANCE_CLAIM: "상속 권리",
+    GIFT_RECEIVABLE: "증여 수령권",
+    RETAINED_OWNERSHIP: "보유 권리",
+    FAMILY_SETTLED_RIGHT: "정산 후 권리",
+    COMPENSATED_RIGHT: "정산 대상 권리",
+    LIQUIDITY_CANDIDATE: "유동화 후보"
+  }[type] || type;
+}
+
+function parseNaturalScenario(input) {
+  const text = normalize(input);
+
+  const answers = {
+    primaryGoal: inferPrimaryGoal(text),
+    timing: inferTiming(text),
+    participants: inferParticipants(text),
+    assetState: inferAssetState(text),
+    cashNeed: inferCashNeed(text)
+  };
+
+  const details = {
+    userName: extractUserName(input),
+    assetName: extractAssetName(input),
+    assetValue: extractMoneyAfter(input, ["예상가액", "시세", "가액", "가격"]),
+    cashOnHand: extractMoneyAfter(input, ["보유 현금", "현금", "납부 재원"]),
+    transferPercent: extractTransferPercent(input),
+    currentOwnerPercent: extractLabeledPercent(input, ["현재 저", "현재 본인", "저"]),
+    targetOwnerPercent: extractTargetOwnerPercent(input),
+    liquidityAmountValue: extractMoneyAfter(input, ["현금 확보", "확보", "매각해서", "조달"]),
+    familyMemo: extractFamilyMemo(input),
+    targetDate: extractTargetDate(input, answers),
+    liquidityAmount: extractLiquidityAmount(input, answers, extractMoneyAfter(input, ["현금 확보", "확보", "매각해서", "조달"])),
+    desiredSplit: extractDesiredSplit(input)
+  };
+
+  return { answers, details };
+}
+
+function inferPrimaryGoal(text) {
+  if (has(text, ["유동화", "외부 투자자", "기관", "매각", "현금 확보", "투자자"])) return "cashOut";
+  if (has(text, ["공동소유", "공동 소유", "정산", "지분 조정", "다시 나누", "재배정"])) return "rebalanceFamily";
+  if (has(text, ["증여", "생전", "미리 주", "수증자"])) return "beforeDeath";
+  if (has(text, ["상속", "사망", "사후", "유언", "상속인"])) return "afterDeath";
+  return "afterDeath";
+}
+
+function inferTiming(text) {
+  if (has(text, ["사망", "사후", "오라클"])) return "deathOracle";
+  if (/\d{4}년|\d{1,2}월|\d{1,2}일|만\s*\d+|나이|생일/.test(text) || has(text, ["날짜"])) return "dateOrAge";
+  if (has(text, ["합의", "정산", "조정"])) return "agreement";
+  if (has(text, ["투자자", "기관", "매각", "유동화"])) return "investorReady";
+  return "deathOracle";
+}
+
+function inferParticipants(text) {
+  if (has(text, ["투자자", "기관", "외부"])) return "outsideInvestor";
+  if (has(text, ["공동소유", "공동 소유", "형제", "가족끼리", "부모님"])) return "coOwners";
+  if (has(text, ["수증자", "증여", "자녀에게"])) return "donee";
+  if (has(text, ["상속인", "배우자", "자녀", "가족"])) return "heirs";
+  return "heirs";
+}
+
+function inferAssetState(text) {
+  if (has(text, ["공동소유", "공동 소유", "공동으로", "가족 보유"])) return "sharedOwnership";
+  if (has(text, ["일부 권리", "일부 지분", "분리", "30%", "유동화"])) return "dividableRights";
+  if (has(text, ["모르", "불명확"])) return "notSure";
+  return "singleOwner";
+}
+
+function inferCashNeed(text) {
+  if (has(text, ["외부", "매각", "현금 확보", "투자자", "유동화"])) return "externalCash";
+  if (has(text, ["정산금", "정산"])) return "familySettlementCash";
+  if (has(text, ["추후", "나중"])) return "later";
+  return "none";
+}
+
+function extractUserName(input) {
+  const patterns = [
+    /(?:저는|제 이름은|이름은)\s*([가-힣]{2,5})(?=\s*(?:입니다|이에요|예요|이고|,|\.|$))/,
+    /([가-힣]{2,5})(?=\s*입니다)/
+  ];
+  return cleanKoreanLabel(matchFirst(input, patterns)) || "사용자";
+}
+
+function extractAssetName(input) {
+  const assetWords = "(아파트|상가|토지|건물|주택|오피스텔|부동산|빌딩)";
+  const direct = input.match(new RegExp(`([가-힣A-Za-z0-9\\s]{2,24}${assetWords})`));
+  if (direct) return direct[1].trim();
+  return "서울 소재 부동산";
+}
+
+function extractMoneyAfter(input, labels) {
+  for (const label of labels) {
+    const pattern = new RegExp(`${label}[^0-9]{0,12}(\\d+(?:\\.\\d+)?)\\s*(억|천만|만)?\\s*원?`);
+    const match = input.match(pattern);
+    if (match) return parseMoney(match[1], match[2]);
+  }
+  return 0;
+}
+
+function parseMoney(amount, unit = "") {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return 0;
+  if (unit === "억") return Math.round(value * 100000000);
+  if (unit === "천만") return Math.round(value * 10000000);
+  if (unit === "만") return Math.round(value * 10000);
+  return Math.round(value);
+}
+
+function formatWon(value) {
+  if (!value) return "입력 없음";
+  const eok = value / 100000000;
+  if (eok >= 1) {
+    return `${Number.isInteger(eok) ? eok : eok.toFixed(1)}억원`;
+  }
+  return `${Math.round(value / 10000).toLocaleString()}만원`;
+}
+
+function extractTransferPercent(input) {
+  const patterns = [
+    /지분\s*(\d+)%/,
+    /일부 권리\s*(\d+)%/,
+    /권리\s*(\d+)%/
+  ];
+  return Number(matchFirst(input, patterns)) || 0;
+}
+
+function extractLabeledPercent(input, labels) {
+  for (const label of labels) {
+    const match = input.match(new RegExp(`${label}\\s*(\\d+)%`));
+    if (match) return Number(match[1]) || 0;
+  }
+  return 0;
+}
+
+function extractTargetOwnerPercent(input) {
+  const adjustment = input.match(/조정[^.。]*?저\s*(\d+)%/);
+  if (adjustment) return Number(adjustment[1]) || 0;
+  const matches = [...input.matchAll(/저\s*(\d+)%/g)];
+  return matches.length ? Number(matches[matches.length - 1][1]) || 0 : 0;
+}
+
+function extractFamilyMemo(input) {
+  const people = [];
+  [
+    /배우자/g,
+    /자녀\s+[A-Z0-9]+/g,
+    /아들(?:\s*[A-Z0-9])?/g,
+    /딸(?:\s*[A-Z0-9])?/g,
+    /형제/g,
+    /부모님/g,
+    /가족/g,
+    /수증자/g,
+    /외부 투자자/g
+  ].forEach((pattern) => {
+    [...input.matchAll(pattern)].forEach((match) => people.push(cleanKoreanLabel(match[0])));
+  });
+
+  const unique = [...new Set(people)].filter(Boolean);
+  return unique.length ? unique.join(", ") : "관계자 미상";
+}
+
+function cleanKoreanLabel(value) {
+  return String(value || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/(에게|한테|으로|로|와|과|은|는|이|가|을|를|도|만|의)$/g, "")
+    .replace(/(입니다|이에요|예요|이고)$/g, "")
+    .trim();
+}
+
+function extractTargetDate(input, answers) {
+  const dateLike = input.match(/(\d{4}년\s*\d{1,2}월\s*\d{1,2}일|\d{4}년|\d{1,2}월\s*\d{1,2}일|만\s*\d+\s*세?)/);
+  if (dateLike) return dateLike[1];
+  if (answers.timing === "deathOracle") return "사망 확인 오라클 이벤트 이후";
+  if (answers.timing === "agreement") return "가족 간 합의 완료 이후";
+  if (answers.timing === "investorReady") return "외부 투자자 검토 준비 시점";
+  return "검증 가능한 표준 조건 충족 시";
+}
+
+function extractLiquidityAmount(input, answers, liquidityAmountValue = 0) {
+  if (liquidityAmountValue) return formatWon(liquidityAmountValue);
+  const amount = input.match(/(\d+(?:억|만|천)?\s*원|\d+%)/);
+  if (amount && answers.cashNeed !== "none") return amount[1];
+  if (answers.cashNeed === "externalCash") return "외부 매각 필요 금액 미정";
+  if (answers.cashNeed === "familySettlementCash") return "가족 간 정산금 미정";
+  return "없음";
+}
+
+function extractDesiredSplit(input) {
+  const percentParts = [...input.matchAll(/([가-힣A-Za-z0-9\s]+?\s*\d+%)/g)].map((match) => match[1].trim());
+  if (percentParts.length) return percentParts.join(", ");
+  if (/균등|똑같이|동일/.test(input)) return "균등 배분";
+  return "입력 조건 기준 산정";
+}
+
+function normalize(input) {
+  return String(input || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function has(text, keywords) {
+  return keywords.some((keyword) => text.includes(keyword.toLowerCase()));
+}
+
+function matchFirst(input, patterns) {
+  for (const pattern of patterns) {
+    const match = input.match(pattern);
+    if (match) return match[1].trim();
+  }
+  return "";
+}
+
+    </script>
+  </body>
+</html>
